@@ -1,0 +1,7 @@
+library/
+wasm/
+archive/
+version
+ndstool/source/*
+!ndstool/source/wasm_shim.cpp
+_site/

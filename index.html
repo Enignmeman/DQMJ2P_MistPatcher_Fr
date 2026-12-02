@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MistPatcher: DQMJ2P Translation</title>
-<script src="/library/jszip.min.js"></script>
+<script src="library/jszip.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0 }
   body {
@@ -2458,7 +2458,7 @@ function Translation_Render() {
 
 async function Translation_LoadVersion() {
     try {
-        const Response = await fetch('/version', { cache: 'no-store' });
+        const Response = await fetch('version', { cache: 'no-store' });
         if (!Response.ok) throw new Error('HTTP ' + Response.status);
         const Version = (await Response.text()).trim();
         if (!Version) throw new Error('empty version');
@@ -2487,8 +2487,8 @@ async function Translation_Acquire(Log) {
     }
 
     Log(`Pulling archive from server (${Version})...`);
-    const Response = await fetch(`/archive/${Version}.zip`);
-    if (!Response.ok) throw new Error(`/archive → HTTP ${Response.status}`);
+    const Response = await fetch(`archive/${Version}.zip`);
+    if (!Response.ok) throw new Error(`archive → HTTP ${Response.status}`);
 
     let Archive;
     if (Response.body) {
