@@ -34,7 +34,7 @@ emcc "$BLZ_SRC" -o "$OUT/blz.mjs" \
   -s EXPORTED_FUNCTIONS='["_main"]'
 
 echo "=== ndstool ==="
-emcc \
+em++ \
   "$NDSTOOL"/ndstool.cpp   "$NDSTOOL"/ndscreate.cpp  "$NDSTOOL"/ndsextract.cpp \
   "$NDSTOOL"/header.cpp    "$NDSTOOL"/banner.cpp     "$NDSTOOL"/bigint.cpp \
   "$NDSTOOL"/crc.cpp       "$NDSTOOL"/elf.cpp        "$NDSTOOL"/encryption.cpp \
