@@ -29,7 +29,7 @@ jobs:
 
       - name: Fetch ndstool source (keep our wasm_shim.cpp)
         run: |
-          git clone --depth 1 --branch v2.1.2 https://github.com/devkitpro/ndstool /tmp/ndstool
+          git clone --depth 1 --branch v2.3.1 https://github.com/devkitpro/ndstool /tmp/ndstool
           cp -n /tmp/ndstool/source/* ndstool/source/
 
       - name: Build WASM
