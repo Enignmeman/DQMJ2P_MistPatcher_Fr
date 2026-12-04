@@ -1,0 +1,64 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'   # hourly: pick up new translation commits
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TRANSLATION_REPO: Enignmeman/DQMJ2Pro_Translation_FR
+      TRANSLATION_BRANCH: corrections-FR
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mymindstorm/setup-emsdk@v14
+
+      - name: Fetch ndstool source (keep our wasm_shim.cpp)
+        run: |
+          git clone --depth 1 --branch v2.3.1 https://github.com/devkitpro/ndstool /tmp/ndstool
+          cp -n /tmp/ndstool/source/* ndstool/source/
+
+      - name: Build WASM
+        run: bash build_wasm.sh
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/library _site/archive
+          cp index.html _site/
+          cp -r wasm _site/
+          curl -fsSL https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js -o _site/library/jszip.min.js
+          SHA=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" \
+                -H "Accept: application/vnd.github.VERSION.sha" \
+                "https://api.github.com/repos/$TRANSLATION_REPO/commits/$TRANSLATION_BRANCH")
+          echo "Translation commit: $SHA"
+          curl -fsSL "https://github.com/$TRANSLATION_REPO/archive/$SHA.zip" -o "_site/archive/$SHA.zip"
+          printf '%s' "$SHA" > _site/version
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
