@@ -1910,7 +1910,9 @@ async function Pipeline_Run(ROMFile, PatchOptions, RandomizerState, TranslationF
             );
             Log(`- ${PatchDef.Label}${typeof Result === 'string' ? ' → ' + Result : ''}`);
         }
-        if (!MatchingPatches.length) {
+        const Taint = Target.Kind === 'arm9' && CheatTaint_Needed(PatchOptions, RandomizerState);
+        if (Taint) Log(`- Marking saves for RetroAchievements → ${CheatTaint_Apply(DecompressedData)}`);
+        if (!MatchingPatches.length && !Taint) {
             DecompressedData = null;
             continue;
         }
@@ -1977,6 +1979,7 @@ function Patch_FormatMultiplier(Value) {
 const Patch_Definitions = [
     {
         Key:      'grow_msg_pool',
+        Hidden:   true,
         Label:    'New message pool size',
         Required: true,
         Target:   'arm9',
@@ -1991,6 +1994,7 @@ const Patch_Definitions = [
     },
     {
         Key:    'grow_actionhelp',
+        Hidden: true,
         Label:  'ActionHelp patch',
         Target: 'ov1',
         Apply: (Data) => {
@@ -2008,6 +2012,7 @@ const Patch_Definitions = [
     },
     {
         Key:      'antipiracy',
+        Hidden:   true,
         Label:    'Anti-piracy patch',
         Required: true,
         Target:   'ov4',
@@ -2081,6 +2086,30 @@ const Patch_Definitions = [
         },
     },
     {
+        Key:    'full_reserve_exp',
+        Label:  'Give substitutes and Monster Pen full party EXP',
+        Target: 'ov1',
+        Apply: (Data) => {
+            for (const [Address, Expected] of [[0x021E3B74, 0xEBF98508], [0x021E3C90, 0xE1A08004]]) {
+                const Current = Byte_Read32(Data, Address - Overlay_RAMBase);
+                if (Current !== Expected) {
+                    throw new Error(`full_reserve_exp: unexpected guard at 0x${Address.toString(16)}: 0x${Current.toString(16)}`);
+                }
+            }
+            const Edits = [
+                [0x021E4B74, 0xE5950038, 0xE5952030], [0x021E4B7C, 0xE280100B, 0xEA000002],
+                [0x021E4C90, 0xE5900038, 0xE5903030], [0x021E4C98, 0xE2801017, 0xEA000002],
+            ];
+            for (const [Address, Expected] of Edits) {
+                const Current = Byte_Read32(Data, Address - Overlay_RAMBase);
+                if (Current !== Expected) {
+                    throw new Error(`full_reserve_exp: unexpected code at 0x${Address.toString(16)}: 0x${Current.toString(16)}`);
+                }
+            }
+            for (const [Address, , New] of Edits) Byte_Write32(Data, Address - Overlay_RAMBase, New);
+        },
+    },
+    {
         Key:    'synthesis_level',
         Label:  'Change minimum synthesis level',
         Target: 'ov0',
@@ -2121,6 +2150,35 @@ const Patch_Definitions = [
     },
 ];
 
+// RetroAchievements marker: see Pro_Tools/RA_CHEAT_MARKER.md in DQMJ2Pro_Translation.
+// Gameplay options and the randomiser set a permanent flag in save-backed RAM.
+const CheatTaint_Hook = 0x020633BC, CheatTaint_Cave = 0x020DC708;
+const CheatTaint_Addr = 0x021C0AB8, CheatTaint_SavePayloadBase = 0x021BD51C;
+const CheatTaint_Patches = [
+    'xp_mult', 'full_reserve_exp', 'scout_offense', 'scout_penalty',
+    'synthesis_level', 'synthesis_polarity',
+];
+function CheatTaint_Needed(PatchOptions, RandomizerState) {
+    return CheatTaint_Patches.some(Key => PatchOptions[Key]?.On) || !!RandomizerState.enabled;
+}
+function CheatTaint_Apply(Data) {
+    const HookOff = CheatTaint_Hook - ARM9_BaseAddress;
+    const CaveOff = CheatTaint_Cave - ARM9_BaseAddress;
+    if (Byte_Read32(Data, HookOff) !== 0xE59F0000 || Byte_Read32(Data, HookOff + 4) !== 0xE12FFF1E) {
+        throw new Error('Unexpected code at the save-marker hook; wrong ROM?');
+    }
+    if (CaveOff < 0 || CaveOff + 0x20 > Data.length) throw new Error('Save-marker code cave outside ARM9 image');
+    for (let I = 0; I < 0x20; I++) {
+        if (Data[CaveOff + I] !== 0) throw new Error('Save-marker code cave is not empty');
+    }
+    [0xE59F1010, 0xE5D12000, 0xE3822020, 0xE5C12000, 0xE59F0004, 0xE12FFF1E,
+     CheatTaint_Addr, CheatTaint_SavePayloadBase,
+    ].forEach((Word, I) => Byte_Write32(Data, CaveOff + I * 4, Word));
+    Byte_Write32(Data, HookOff,
+        (0xEA000000 | (((CheatTaint_Cave - CheatTaint_Hook - 8) >> 2) & 0xFFFFFF)) >>> 0);
+    return 'save marker installed';
+}
+
 function UI_El(Tag, ClassName) {
     const E = document.createElement(Tag);
     if (ClassName) E.className = ClassName;
@@ -2135,6 +2193,7 @@ for (const PatchDef of Patch_Definitions) {
         Value: PatchDef.Param?.Default ?? null,
     };
     UI_PatchState[PatchDef.Key] = State;
+    if (PatchDef.Hidden) continue;
 
     const RowElement = UI_El('div', 'prow' + (PatchDef.Required ? ' req' : ''));
 
