@@ -2,7 +2,7 @@ library/*
 ndstool/*
 ndstool/
 wasm/*
-archive/*
+archive/
 version
 
 !ndstool/source/wasm_shim.cpp
