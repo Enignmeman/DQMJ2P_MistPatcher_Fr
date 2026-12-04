@@ -1517,7 +1517,7 @@ function Rand_BattleMonsters(FS, FileMap, Cfg, Names, Catalog, Rng, Spoiler, Log
         const OldName = (Names[OldId] || `Monster ${OldId}`).trim();
         const NewName = (Names[NewId] || `Monster ${NewId}`).trim();
         SpoilerLines.push(
-            `Entry ${String(Ti + 1).padStart(4, '0')}: ${OldName} (${OldId}) -> ${NewName} (${NewId}), ` +
+            `Entrée ${String(Ti + 1).padStart(4, '0')}: ${OldName} (${OldId}) -> ${NewName} (${NewId}), ` +
             `XP ${OldXp} -> ${NewXp}`
         );
     }
@@ -1525,30 +1525,30 @@ function Rand_BattleMonsters(FS, FileMap, Cfg, Names, Catalog, Rng, Spoiler, Log
     Out.set(Raw.subarray(0, HeaderSize), 0);
     for (let i = 0; i < Num; i++) Out.set(Entries[i], HeaderSize + i * EntrySize);
     FS.writeFile(Paths[0], Out);
-    Log(`Randomized battle monster table: ${Valid.length} entries from ${Num} total`);
-    if (Filtered) Log(`Filtered replacement candidate pool: ${Candidates.length} entries`);
-    Log(Cfg.randomizeXp ? 'Randomized battle monster XP' : 'Preserved original battle-entry XP');
-    Log(`Changed battle monster entries: ${Changed}`);
+    Log(`Randomizé les tables de combats de monstres: ${Valid.length} entrées venant d'un total de ${Num}`);
+    if (Filtered) Log(`Filtrage des lots de candidats pour remplacement: ${Candidates.length}entrées`);
+    Log(Cfg.randomizeXp ? 'EXP des combats randomizée' : 'EXP des combats conservée');
+    Log(`Entrées de combats de monstres changées: ${Changed}`);
     if (Cfg.generateSpoiler) {
         const Header = [
-            '--- Battle Monster Randomisation ---',
-            `BtlEnmyPrm2 entries randomized: ${Valid.length} / ${Num}`,
-            `Replacement candidate pool: ${Candidates.length} entries`,
-            `XP randomisation: ${Cfg.randomizeXp ? 'on' : 'off; original battle-entry XP preserved'}`,
+            '--- Monstres en combat randomizés ---',
+            `Entrées de BtlEnmyPrm2 randomizées: ${Valid.length} / ${Num}`,
+            `Lot de candidats remplacés: ${Candidates.length} entrées`,
+            `EXP random: ${Cfg.randomizeXp ? 'on' : 'off; EXP originale des combats conservée'}`,
         ];
-        if (Cfg.rankExcludes.size)   Header.push(`Excluded ranks: ${[...Cfg.rankExcludes].sort().join(', ')}`);
-        if (Cfg.familyExcludes.size) Header.push(`Excluded families: ${[...Cfg.familyExcludes].sort().join(', ')}`);
-        if (Cfg.sizeExcludes.size)   Header.push(`Excluded sizes: ${[...Cfg.sizeExcludes].sort().join(', ')}`);
+        if (Cfg.rankExcludes.size)   Header.push(`Rangs exclus: ${[...Cfg.rankExcludes].sort().join(', ')}`);
+        if (Cfg.familyExcludes.size) Header.push(`Familles exclues: ${[...Cfg.familyExcludes].sort().join(', ')}`);
+        if (Cfg.sizeExcludes.size)   Header.push(`Tailles exclues: ${[...Cfg.sizeExcludes].sort().join(', ')}`);
         const KeyOf = (Line) => Line.substring(Line.indexOf(': ') + 2).toLowerCase();
-        const ByEntry = ['', '--- By battle entry order ---', ...SpoilerLines];
-        const ByName  = ['', '--- By original monster name ---',
+        const ByEntry = ['', '--- Par ordre des entrées de combat ---', ...SpoilerLines];
+        const ByName  = ['', '--- Par nom de monstre original ---',
             ...[...SpoilerLines].sort((a, b) => KeyOf(a).localeCompare(KeyOf(b)))];
         Spoiler.add([...Header, ...ByEntry, ...ByName].join('\n'));
     }
 }
 function Rand_BattleXPOnly(FS, FileMap, Cfg, Rng, Spoiler, Log) {
     const Paths = FileMap.get('BtlEnmyPrm2.bin');
-    if (!Paths) throw new Error('Missing battle monster table: BtlEnmyPrm2.bin');
+    if (!Paths) throw new Error('Table des combats de monstres manquante: BtlEnmyPrm2.bin');
     const Out = new Uint8Array(FS.readFile(Paths[0]));
     const HeaderSize = 8, EntrySize = 100;
     const BodySize = Out.length - HeaderSize;
@@ -1569,10 +1569,10 @@ function Rand_BattleXPOnly(FS, FileMap, Cfg, Rng, Spoiler, Log) {
         Lines.push(`Entrée ${String(i + 1).padStart(4, '0')}: Monstre ${Id}, XP ${OldXp} -> ${NewXp}`);
     }
     FS.writeFile(Paths[0], Out);
-    Log(`Randomized battle monster XP: ${Changed} entries from ${Num} total`);
+    Log(`EXP des combats randomizée: ${Changed} entrées changées sur un total de ${Num}`);
     if (Cfg.generateSpoiler) {
         Spoiler.add(['', '--- Battle XP Randomisation ---',
-            `BtlEnmyPrm2 XP entries randomized: ${Changed} / ${Num}`, '', ...Lines].join('\n'));
+            `Entrées deBtlEnmyPrm2 XP Randomizées: ${Changed} / ${Num}`, '', ...Lines].join('\n'));
     }
 }
 function Rand_LevelUp(FS, FileMap, Cfg, Rng, Spoiler, Log) {
@@ -1593,7 +1593,7 @@ function Rand_LevelUp(FS, FileMap, Cfg, Rng, Spoiler, Log) {
         Lines.push(`Curves shuffled: [${Before.join(', ')}]`);
     } else if (Cfg.levelUpMode === 'random') {
         const VF = Math.max(100, Math.min(Cfg.levelUpVariance, 300)) / 100.0;
-        Lines.push(`Level Up XP curve mode: random, variance ${Cfg.levelUpVariance}%`);
+        Lines.push(`Mode de courbe d'EXP pour augmenter de niveau: random, variance ${Cfg.levelUpVariance}%`);
         for (let ci = 0; ci < Curves.length; ci++) {
             const Curve   = Curves[ci];
             const Amounts = [];
@@ -1671,7 +1671,7 @@ async function Rand_GenericSynthesis(FS, Cfg, Rng, Spoiler, Log) {
     const TableRam    = 0x0222E000;
     const TableOff    = TableRam - Overlay0Ram;
     const RecordSize  = 6, RecordCount = 42;
-    const FamilyNames = { 1: 'Slime', 2: 'Dragon', 3: 'Nature', 4: 'Beast', 5: 'Material', 6: 'Demon', 7: 'Zombie' };
+    const FamilyNames = { 1: 'Gluant', 2: 'Dragon', 3: 'Naturel', 4: 'Bête', 5: 'Matériel', 6: 'Démon', 7: 'Zombie' };
     const OriginalSize = FS.stat(Ov0Path).size;
     const Dec = new Uint8Array(await BLZ_Decompress(FS.readFile(Ov0Path)));
     const Shift = Rng.randint(40, 96);
@@ -1712,11 +1712,11 @@ async function Rand_GenericSynthesis(FS, Cfg, Rng, Spoiler, Log) {
     const Shuffled = Results.slice();
     Rng.shuffle(Shuffled);
     const SpoilerLines = [
-        '--- Randmization des synthèses génériques ---', '',
+        '--- Randomization des synthèses génériques ---', '',
         '--- Décalage des résultats de synthèse génériques ---',
         `Common selector return shift: +${Shift}`,
         'Known quirk: some SS display text may appear as X.', '',
-        'Generic family-pair result table:',
+        'Table des résultats de synthèse de familles:',
     ];
     for (let i = 0; i < Records.length; i++) {
         const [Off, a, b, OldR] = Records[i];
@@ -1769,7 +1769,7 @@ function Randomizer_SettingsSummary(S) {
         `- Variance de l'EXP de montée de niveau: ${S.level_up_variance}`,
         `- Mode de points de compétence: ${S.skill_points_mode}`,
         `- Synthèses génériques: ${S.generic_synthesis ? 'on' : 'off'}`,
-        '- 0-XP battle entries: always skipped', '',
+        '- Entrées à 0 EXP: toujours ignorées', '',
     ].join('\n');
 }
 async function Randomizer_Run(FS, FileMap, Zip, Names, State, Log) {
@@ -1913,7 +1913,7 @@ async function Pipeline_Run(ROMFile, PatchOptions, RandomizerState, TranslationF
             Log(`- ${PatchDef.Label}${typeof Result === 'string' ? ' → ' + Result : ''}`);
         }
         const Taint = Target.Kind === 'arm9' && CheatTaint_Needed(PatchOptions, RandomizerState);
-        if (Taint) Log(`- Marking saves for RetroAchievements → ${CheatTaint_Apply(DecompressedData)}`);
+        if (Taint) Log(`- Marquage des sauvegardes pour RetroAchievements → ${CheatTaint_Apply(DecompressedData)}`);
         if (!MatchingPatches.length && !Taint) {
             DecompressedData = null;
             continue;
@@ -2393,8 +2393,8 @@ R_Heading(RandomizerListEl, 'Monstres');
 R_Check(RandomizerListEl, 'monsters', 'Randomizer les ennemis en combat');
 R_Check(RandomizerListEl, 'spoiler', 'Créer un fichier de spoilers');
 R_Check(RandomizerListEl, 'generic_synthesis', 'Randomizer les recettes de synthèses',
-    '??? family results are sometimes not synthesisable and may crash when viewed. ' +
-    'If you see synthesis results with no name displayed, avoid selecting/viewing them.');
+    'les résultats de la famille ??? peuvent ne pas être synthétisés et/ou peuvent crasher le jeu si visionnés. ' +
+    'Si vous voyez un résultat de synthèse sans nom, évitez de le sélectionner/visionner.');
 R_Check(RandomizerListEl, 'allow_flee', 'Permettre de fuir/dresser dans les combats randomizés');
 R_Check(RandomizerListEl, 'no_flee', 'Challenge: Pas de fuite');
 R_Check(RandomizerListEl, 'stronger', 'Monstres randomizés plus forts (stats ×1,5)');
