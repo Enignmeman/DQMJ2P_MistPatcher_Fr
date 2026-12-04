@@ -5,7 +5,7 @@ REPO_API="https://api.github.com/repos/Enignmeman/DQMJ2Pro_Translation_FR/commit
 REPO_URL="https://github.com/Enignmeman/DQMJ2Pro_Translation_FR/archive"
 VERSION_FILE="version"
 ARCHIVE_DIR="./archive"
-SLEEP_INTERVAL=86400 # 24 hours in seconds
+SLEEP_INTERVAL=3600 # 60 minutes in seconds
 
 # Ensure the destination directory exists
 mkdir -p "$ARCHIVE_DIR"
@@ -20,7 +20,7 @@ else
 fi
 
 echo "Starting GitHub repo monitor..."
-echo "Checking every 24 hours. Press [CTRL+C] to stop."
+echo "Checking every hour. Press [CTRL+C] to stop."
 
 while true; do
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Checking for updates..."
