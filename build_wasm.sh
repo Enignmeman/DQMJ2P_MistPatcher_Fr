@@ -34,13 +34,16 @@ emcc "$BLZ_SRC" -o "$OUT/blz.mjs" \
   -s EXPORTED_FUNCTIONS='["_main"]'
 
 echo "=== ndstool ==="
-emcc \
+for f in loadme compile_date default_icon; do
+  emcc -c "$NDSTOOL/$f.c" -I "$NDSTOOL" -O2 -o "$OUT/$f.o"
+done
+em++ \
   "$NDSTOOL"/ndstool.cpp   "$NDSTOOL"/ndscreate.cpp  "$NDSTOOL"/ndsextract.cpp \
   "$NDSTOOL"/header.cpp    "$NDSTOOL"/banner.cpp     "$NDSTOOL"/bigint.cpp \
   "$NDSTOOL"/crc.cpp       "$NDSTOOL"/elf.cpp        "$NDSTOOL"/encryption.cpp \
   "$NDSTOOL"/hook.cpp      "$NDSTOOL"/logo.cpp       "$NDSTOOL"/ndscodes.cpp \
   "$NDSTOOL"/ndstree.cpp   "$NDSTOOL"/raster.cpp     "$NDSTOOL"/sha1.cpp \
-  "$NDSTOOL"/loadme.c      "$NDSTOOL"/compile_date.c "$NDSTOOL"/default_icon.c \
+  "$OUT"/loadme.o "$OUT"/compile_date.o "$OUT"/default_icon.o \
   "$NDSTOOL"/wasm_shim.cpp \
   -I "$NDSTOOL" \
   -DPACKAGE_VERSION='"2.1.2"' \

@@ -6,3 +6,5 @@ archive/*
 version
 
 !ndstool/source/wasm_shim.cpp
+
+_site/
