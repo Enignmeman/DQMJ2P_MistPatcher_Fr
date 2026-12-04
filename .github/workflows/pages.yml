@@ -20,8 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      TRANSLATION_REPO: Saneezore/DQMJ2Pro_Translation
-      TRANSLATION_BRANCH: master
+      TRANSLATION_REPO: Enignmeman/DQMJ2Pro_Translation_FR
+      TRANSLATION_BRANCH: corrections-FR
     steps:
       - uses: actions/checkout@v4
 
