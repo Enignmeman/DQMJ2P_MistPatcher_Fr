@@ -59,6 +59,8 @@
   .warn b { color: #ff8080 }
   .file-info  { font-size: .78em; color: #666; margin-top: .25em; min-height: 1.1em }
   .patch-grid { display: grid; gap: 0 }
+  .patch-notice { margin: 0 0 .6em; font-size: .85em; color: #999 }
+  .patch-notice a { color: inherit }
   input[type=checkbox], input[type=radio] { accent-color: #81d4c3 }
   /* tabs */
   .tabs { display: flex; gap: .4em; margin-bottom: 0 }
@@ -156,6 +158,7 @@
 </div>
 <div class="card tab-host">
   <div id="tab-patches" class="tab-panel active">
+    <p class="patch-notice">Web Patcher incompatible with Retro Achievements, use the local patcher <a href="https://github.com/Saneezore/DQMJ2Pro_Translation/releases">here</a>.</p>
     <div id="patchList" class="patch-grid"></div>
   </div>
   <div id="tab-randomizer" class="tab-panel">
