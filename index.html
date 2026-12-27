@@ -59,6 +59,8 @@
   .warn b { color: #ff8080 }
   .file-info  { font-size: .78em; color: #666; margin-top: .25em; min-height: 1.1em }
   .patch-grid { display: grid; gap: 0 }
+  .patch-notice { margin: 0 0 .6em; font-size: .85em; color: #999 }
+  .patch-notice a { color: inherit }
   input[type=checkbox], input[type=radio] { accent-color: #81d4c3 }
   /* tabs */
   .tabs { display: flex; gap: .4em; margin-bottom: 0 }
@@ -156,6 +158,7 @@
 </div>
 <div class="card tab-host">
   <div id="tab-patches" class="tab-panel active">
+    <p class="patch-notice">Web Patcher incompatible with Retro Achievements, use the local patcher <a href="https://github.com/Saneezore/DQMJ2Pro_Translation/releases">here</a>.</p>
     <div id="patchList" class="patch-grid"></div>
   </div>
   <div id="tab-randomizer" class="tab-panel">
@@ -1294,6 +1297,7 @@ function Synth_BuildNameIndex(Names) {
     });
     return Map_;
 }
+
 function Synth_ParseMonster(NameToIds, Cell) {
     Cell = Cell.trim();
     if (Cell === '') return 0;
@@ -1352,6 +1356,74 @@ async function Apply_NewSynths(FS, FileMap, Zip, Names, Log) {
         }
     }
 }
+
+function ItemVendor_ReadBinaryTable(Data) {
+    const Records = [];
+    console.log("READ",Data);
+    for (let Off = 8; Off + 4 <= Data.length; Off += 4) {
+        const Rank = Data[Off] | (Data[Off + 1] << 8);
+        Records.push([
+            Data[Off] | (Data[Off + 1] << 8), //Rank
+            Data[Off + 2] | (Data[Off + 3] << 8), //ForSale
+        ]);
+    }
+    return Records;
+}
+function ItemVendor_WriteBinaryTable(Records) {
+    const Bytes  = [];
+    const Push16 = (V) => { Bytes.push(V & 0xFF, (V >>> 8) & 0xFF); };
+
+    Push16(0x5453);Push16(0x4552);
+    Push16(0x0100);Push16(0x0000);
+    for (const [Rank, ForSale] of Records) {
+        Push16(Rank); Push16(ForSale);
+    }
+
+    console.log("WRITE",Uint8Array.from(Bytes));
+    return Uint8Array.from(Bytes);
+}
+function ItemVendor_ParseCSVRecords(Text) {
+    const Records   = [];
+    for (const RawLine of Text.split(/\r?\n/)) {
+        const Line = RawLine.trim();
+        if (!Line) continue;
+        const Cells = Line.split(',');
+        if (Cells[0].trim().toLowerCase() === 'id') continue; // stray header
+        Records.push({ID:Cells[0],Name:Cells[1],Rank:Cells[2],ForSale:Cells[3]});
+    }
+    return Records;
+}
+async function Apply_ItemVendor(FS, FileMap, Zip, Log) {
+    const Tables = [
+        { File: 'StoreTbl_B.bin', Csv: 'Database/postgame_pipit_vendor_items.csv'},
+    ];
+    for (const T of Tables) {
+        const Paths = FileMap.get(T.File);
+        if (!Paths || !Paths.length) {
+            Log(`- - ${T.File} introuvable — ignoré`);
+            continue;
+        }
+        const CsvText = await Zip.TryZipText(T.Csv);
+        if (CsvText == null) {
+            Log(`- - ${T.Csv} introuvable — ignoré`);
+            continue;
+        }
+        try {
+            const Existing = ItemVendor_ReadBinaryTable(FS.readFile(Paths[0]));
+            const Added    = ItemVendor_ParseCSVRecords(CsvText);
+            const Merged = Existing;
+            Added.forEach(Item => {
+                Merged[Item.ID] = [Item.Rank, Item.ForSale];
+            });
+            
+            FS.writeFile(Paths[0], ItemVendor_WriteBinaryTable(Merged));
+            Log(`- - ${T.File}: ${Added.length} entrées de StoreTbl_B mises à jour`);
+        } catch (CaughtError) {
+            Log(`- - ${T.File}: ${CaughtError.message}`);
+        }
+    }
+}
+
 
 class PRNG {
     constructor(Seed) {
@@ -1949,6 +2021,10 @@ async function Pipeline_Run(ROMFile, PatchOptions, RandomizerState, TranslationF
         Log('- Insertion des nouvelles synthèses');
         await Apply_NewSynths(FS, DataFileMap, Zip, Names, Log);
     }
+    if (PatchOptions.postgame_wifi_items?.On) {
+        Log('- Inserting unobtainable wifi items into post-game shop');
+        await Apply_ItemVendor(FS, DataFileMap, Zip, Log);
+    }
     if (RandomizerState.enabled && Randomizer_AnySelected(RandomizerState)) {
         Log('- Application du Randomizer');
         SpoilerText = await Randomizer_Run(FS, DataFileMap, Zip, Names, RandomizerState, Log);
@@ -2073,6 +2149,13 @@ const Patch_Definitions = [
         },
 		Note:      'Dans la version Japonaise, l\'indicateur X / XY est un préfixe',
     },
+	{
+		Key:       'postgame_wifi_items',
+		Label:     'Implémenter les objets indisponibles',
+		Target:    'data',
+		DefaultOn: true,
+		Note:      'Plusieurs objets dépendants des services wifi seront ajoutés à un magasin du post-game',
+	},
     {
         Key:    'xp_mult',
         Label:  'Multiplicateur d\'EXP',
