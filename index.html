@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1220,8 +1220,9 @@ async function Apply_GenderIcons(FS, FileMap, Zip, Log) {
 }
 
 async function Apply_MenuGraphics(FS, FileMap, Log) {
-    const TileSize = 32;
-    function PatchNCGR(FileName, JpTile, EnTile, Count, Label) {
+    (() => {    //ancien système de patch du bouton menu gardé
+        const TileSize = 32;
+        const FileName = 'd2_ObjNaviMapData.bin'
         const Paths = FileMap.get(FileName);
         if (!Paths || !Paths.length) { Log(`- - ${FileName} introuvable`); return; }
         const Data = new Uint8Array(FS.readFile(Paths[0]));
@@ -1236,15 +1237,14 @@ async function Apply_MenuGraphics(FS, FileMap, Log) {
             }
         }
         if (TileBase < 0) { Log(`- - ${FileName}: Bloc RGCN introuvable`); return; }
-        const Src = TileBase + EnTile * TileSize;
-        const Dst = TileBase + JpTile * TileSize;
-        const Len = Count * TileSize;
+        const Src = TileBase + 17 * TileSize;
+        const Dst = TileBase + 4 * TileSize;
+        const Len = 3 * TileSize;
         Data.set(Data.subarray(Src, Src + Len), Dst);
         FS.writeFile(Paths[0], Data);
-        Log(`- - ${Label} patched`);
-    }
-    PatchNCGR('d2_ObjBattleData.bin',  128, 136, 8, 'MISS! popup');
-    PatchNCGR('d2_ObjNaviMapData.bin', 4,   17,  3, 'Menu button');
+        Log(`- - bouton Menu patché`);
+    })();
+    //TODO: insérer nouveau système de patch des graphismes textuels ici
 }
 
 function Synth_ReadBinaryTable(Data, TableType) {
@@ -1310,14 +1310,14 @@ function Synth_ParseMonster(NameToIds, Cell) {
         const Idx     = Cell.lastIndexOf('|');
         const IdPart  = Cell.slice(Idx + 1);
         const Id      = parseInt(IdPart, 10);
-        if (isNaN(Id)) throw new Error(`invalid id in '${Cell}'`);
+        if (isNaN(Id)) throw new Error(`id invalide à '${Cell}'`);
         return Id;
     }
     const Id = parseInt(Cell, 10);
     if (!isNaN(Id)) return Id;
     const Ids = NameToIds.get(Cell.toLowerCase());
     if (Ids && Ids.length) return Ids[0];
-    throw new Error(`invalid monster '${Cell}'`);
+    throw new Error(`monstre invalide '${Cell}'`);
 }
 function Synth_ParseCSVRecords(Text, Names) {
     const NameToIds = Synth_BuildNameIndex(Names);
@@ -2124,7 +2124,7 @@ const Patch_Definitions = [
 		Label:     'Patcher les images des interfaces',
 		Target:    'data',
 		DefaultOn: true,
-		Note:      'Remplace certaines images Jap en leur équivalent EN',
+		Note:      'Remplace les icônes Jap en leur équivalent FR',
 	},
     {
         Key:    'xvariant_suffix',
